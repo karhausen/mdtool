@@ -3,5 +3,8 @@ visibility: private
 
 security:
   local_allowed: true
-  company_allowed: false
+  onprem_allowed: false
   cloud_allowed: false
+
+capabilities:
+  pandora_create_notes: false

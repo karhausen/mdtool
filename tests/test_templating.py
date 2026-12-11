@@ -36,7 +36,8 @@ def test_templates_content():
     assert "title: Notiz\n" in text and "created: 2026-01-02\n" in text
     assert "{{" not in text
     lines = folder_settings().splitlines()
-    assert "owner:" in lines and "  company_allowed: false" in lines
+    assert "owner:" in lines and "  onprem_allowed: false" in lines
+    assert "capabilities:" in lines and "  pandora_create_notes: false" in lines
 
 
 def test_hidden_non_markdown_file_stays_empty(tmp_path):
