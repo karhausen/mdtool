@@ -23,20 +23,35 @@ def main(argv: list[str] | None = None) -> int:
         "--vorlagen",
         action="store_true",
         help="Standardvorlagen nach ~/.config/mdtool/templates kopieren "
-        "(Vorhandenes bleibt unverändert)",
+        "(Vorhandenes bleibt unverändert, außer mit --force)",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="mit --vorlagen: vorhandene Vorlagen ersetzen, alte als .bak sichern",
     )
     parser.add_argument("--version", action="version", version=f"mdtool {__version__}")
     args = parser.parse_args(argv)
+
+    if args.force and not args.vorlagen:
+        parser.error("--force gibt es nur zusammen mit --vorlagen")
 
     if args.vorlagen:
         from .templating import copy_defaults
 
         try:
-            folder, copied = copy_defaults()
+            folder, copied, saved = copy_defaults(force=args.force)
         except OSError as error:
             parser.exit(1, f"mdtool: Kopieren fehlgeschlagen: {error}\n")
         print(f"Vorlagenordner: {folder}")
-        print("Kopiert: " + (", ".join(copied) if copied else "nichts, alles schon da"))
+        if copied:
+            print("Kopiert: " + ", ".join(copied))
+        elif args.force:
+            print("Kopiert: nichts, alle Vorlagen sind schon aktuell")
+        else:
+            print("Kopiert: nichts, alles schon da (ersetzen mit --force)")
+        if saved:
+            print("Alte Fassung gesichert: " + ", ".join(saved))
         return 0
 
     path = Path(args.pfad).expanduser()

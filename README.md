@@ -63,7 +63,11 @@ Neue Markdown-Dateien beginnen mit Frontmatter, neue Ordner erhalten eine
 mdtool --vorlagen        # kopiert die Standardvorlagen dorthin
 ```
 
-Vorhandene Dateien werden dabei nicht überschrieben. Danach `datei.md` und
+Vorhandene Dateien werden dabei nicht überschrieben. Mit
+`mdtool --vorlagen --force` werden sie durch die aktuellen Standardvorlagen
+ersetzt, etwa nach einem Update. Die alte Fassung wird vorher als
+`datei.md.bak` bzw. `ordner.yaml.bak` gesichert (eine ältere Sicherung wird
+dabei ersetzt), unveränderte Vorlagen bleiben unberührt. Danach `datei.md` und
 `ordner.yaml` dort anpassen. In `datei.md` werden `{{title}}` und `{{date}}`
 ersetzt. Fehlt eine Datei dort, gilt die mitgelieferte Vorlage aus
 `src/mdtool/templates/`.

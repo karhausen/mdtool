@@ -37,19 +37,45 @@ def template(name: str) -> str:
         raise TemplateError(f"Vorlage {path} nicht lesbar: {error}") from error
 
 
-def copy_defaults() -> tuple[Path, list[str]]:
-    """Kopiert fehlende Standardvorlagen; vorhandene bleiben unverändert."""
+def copy_defaults(force: bool = False) -> tuple[Path, list[str], list[str]]:
+    """Kopiert fehlende Standardvorlagen: (Ordner, kopiert, gesichert).
+
+    Ohne force bleiben vorhandene Vorlagen unverändert. Mit force werden
+    abweichende ersetzt, die alte Fassung wird vorher als `.bak` gesichert
+    (eine ältere Sicherung wird dabei ersetzt).
+    """
     folder = user_template_dir()
     folder.mkdir(parents=True, exist_ok=True)
-    copied = []
+    copied: list[str] = []
+    saved: list[str] = []
     for name in TEMPLATE_NAMES:
+        path = folder / name
+        content = default_template(name)
+        backup = path.with_name(name + ".bak")
+        if path.exists():
+            if not force or _same_content(path, content):
+                continue
+            os.replace(path, backup)
+            saved.append(backup.name)
         try:
-            with open(folder / name, "x", encoding="utf-8", newline="\n") as handle:
-                handle.write(default_template(name))
-            copied.append(name)
+            with open(path, "x", encoding="utf-8", newline="\n") as handle:
+                handle.write(content)
         except FileExistsError:
-            pass
-    return folder, copied
+            continue  # inzwischen von außen angelegt
+        except OSError:
+            if backup.name in saved and not path.exists():
+                os.replace(backup, path)  # alte Fassung zurück
+                saved.remove(backup.name)
+            raise
+        copied.append(name)
+    return folder, copied, saved
+
+
+def _same_content(path: Path, content: str) -> bool:
+    try:
+        return path.read_text("utf-8") == content
+    except (OSError, UnicodeDecodeError):
+        return False
 
 
 def yaml_string(value: str) -> str:

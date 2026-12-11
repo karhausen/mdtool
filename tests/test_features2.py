@@ -126,6 +126,30 @@ def test_cli_copies_defaults_without_overwriting(isolated_config, capsys):
     assert "nichts" in capsys.readouterr().out
 
 
+def test_cli_force_replaces_and_backs_up(isolated_config, capsys):
+    folder = isolated_config / "mdtool" / "templates"
+    folder.mkdir(parents=True)
+    (folder / "datei.md").write_text("meins")
+    (folder / "ordner.yaml").write_text(default_template("ordner.yaml"))
+    assert main(["--vorlagen", "--force"]) == 0
+    assert (folder / "datei.md").read_text() == default_template("datei.md")
+    assert (folder / "datei.md.bak").read_text() == "meins"
+    # Unveränderte Vorlage: keine Sicherung
+    assert not (folder / "ordner.yaml.bak").exists()
+    out = capsys.readouterr().out
+    assert "Kopiert: datei.md" in out and "datei.md.bak" in out
+    # Zweiter Lauf: alles aktuell, die Sicherung bleibt
+    assert main(["--vorlagen", "--force"]) == 0
+    assert "schon aktuell" in capsys.readouterr().out
+    assert (folder / "datei.md.bak").read_text() == "meins"
+
+
+def test_cli_force_needs_vorlagen(capsys):
+    with pytest.raises(SystemExit):
+        main(["--force"])
+    assert "--vorlagen" in capsys.readouterr().err
+
+
 # -- Suche ---------------------------------------------------------------------
 
 
