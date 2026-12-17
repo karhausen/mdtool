@@ -36,6 +36,7 @@ mdtool ~/notizen/todo.md # Datei direkt anzeigen
 | `s` / `p` | Status / Priorität im Frontmatter setzen |
 | `r` / `m` / `d` | umbenennen / verschieben / löschen |
 | `g` | Git: Änderungen committen, holen und hochladen |
+| `v` | Datei mit Mermaid-Diagrammen im Browser ansehen |
 | `.` | versteckte Dateien ein-/ausblenden |
 | `F5` | neu einlesen |
 | `h`, `?`, `F1` | Hilfe mit allen Tasten (`F1` auch im Editor) |
@@ -50,6 +51,8 @@ mdtool ~/notizen/todo.md # Datei direkt anzeigen
 - `Strg+T` hakt die Checkbox der Zeile ab oder wieder auf. Aus einem
   Listenpunkt ohne Checkbox oder einer normalen Zeile wird eine Checkbox. Mit
   einer Markierung gilt das für alle markierten Zeilen.
+- `Strg+G` fügt ein Mermaid-Diagramm aus einer Vorlage ein, `Strg+O` zeigt
+  den aktuellen Stand im Browser, auch ungespeichert (siehe Diagramme).
 - Beim Speichern einer geänderten Datei wird `updated:` im Frontmatter auf das
   heutige Datum gesetzt, falls das Feld vorhanden ist. Das gilt nicht für den
   externen Editor.
@@ -95,6 +98,33 @@ owner:                        Feld vorhanden, aber leer
 Groß-/Kleinschreibung spielt keine Rolle, der Wert muss nur enthalten sein.
 `tag:` steht für `tags:`. Listen in der Form `[a, b]` und mit `- eintrag`
 werden verstanden. Sobald ein Wort kein `feld:wert` ist, wird normal gesucht.
+
+## Diagramme (Mermaid)
+
+Diagramme stehen als Codeblock mit `mermaid` in der Datei:
+
+````markdown
+```mermaid
+flowchart TD
+    A[Start] --> B[Ende]
+```
+````
+
+Das Terminal kann sie nicht zeichnen. Die Vorschau zeigt deshalb über jedem
+Diagramm einen Hinweis und darunter den Code. `v` öffnet die ausgewählte Datei
+mit allen Diagrammen im Standardbrowser, im Editor tut das `Strg+O` mit dem
+aktuellen, auch ungespeicherten Stand. Die Seite wird unter
+`~/.cache/mdtool/browser/` abgelegt, im Notizordner entsteht nichts. Nach
+Änderungen einfach noch einmal `v` drücken und die Seite im Browser neu laden.
+
+mermaid.js (Version 12.4.1, MIT-Lizenz) wird mitgeliefert, die Ansicht
+funktioniert also ohne Internet. Geöffnet wird mit `open` (macOS), unter WSL
+mit `wslview` (Paket `wslu`) oder sonst über `explorer.exe`, unter Linux mit
+`xdg-open`.
+
+Im Editor fügt `Strg+G` ein Beispiel ein: Flowchart, Sequenz, Gantt, Zustände,
+Klassen, Datenmodell, Mindmap oder Kreisdiagramm. Steht der Cursor in einer
+leeren Zeile, ersetzt der Block sie, sonst kommt er darunter.
 
 ## Git
 

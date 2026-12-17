@@ -79,20 +79,23 @@ class ChoiceDialog(ModalScreen[str | None]):
 
 
 class FolderDialog(ModalScreen[int | None]):
-    """Wählt einen Ordner aus einer Liste; liefert dessen Index."""
+    """Wählt einen Eintrag (z. B. Ordner) aus einer Liste; liefert dessen Index."""
 
     BINDINGS = [Binding("escape", "dismiss(None)", "Abbrechen")]
 
-    def __init__(self, title: str, folders: list[str]) -> None:
+    def __init__(
+        self, title: str, folders: list[str], placeholder: str = "Ordner filtern …"
+    ) -> None:
         super().__init__()
         self._title_text = title
         self._folders = folders
+        self._placeholder = placeholder
         self._shown: list[int] = []
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
             yield Label(self._title_text, classes="dialog-title", markup=False)
-            yield Input(placeholder="Ordner filtern …")
+            yield Input(placeholder=self._placeholder)
             yield OptionList(markup=False)
             yield Label(
                 "Tippen: filtern · ↑↓: wählen · Enter: übernehmen · Esc: abbrechen",

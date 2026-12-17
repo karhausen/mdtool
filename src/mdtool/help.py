@@ -28,6 +28,7 @@ HELP = """\
 - `m`: verschieben
 - `d`: löschen (in den Papierkorb)
 - `g`: Git: alles committen, holen und hochladen
+- `v`: Datei mit Mermaid-Diagrammen im Browser ansehen
 - `.`: versteckte Dateien ein-/ausblenden
 - `F5`: Baum neu einlesen
 - `h`, `?`, `F1`: diese Hilfe
@@ -41,6 +42,8 @@ HELP = """\
 - `Enter`: führt Listen und Checkboxen fort, im leeren Punkt endet die Liste
 - `[`: wird zu [ ], das nächste Zeichen ersetzt das Leerzeichen
 - `Strg+T`: Checkbox ab-/aufhaken, macht aus der Zeile sonst eine Checkbox
+- `Strg+G`: Mermaid-Diagramm aus einer Vorlage einfügen
+- `Strg+O`: aktuellen Stand im Browser ansehen, auch ungespeichert
 - `F1`: diese Hilfe
 
 ## Suche und Dialoge

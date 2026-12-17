@@ -28,6 +28,14 @@ from textual.widgets import (
 from .dialogs import ChoiceDialog, FolderDialog, GitDialog, NameDialog, SearchDialog
 from .gitsync import GitError, Repo, default_message
 from .help import HelpDialog
+from .mermaid import (
+    SNIPPETS,
+    ViewError,
+    mark_diagrams,
+    open_in_browser,
+    snippet_block,
+    write_page,
+)
 from .metadata import CHOICES, fields, set_field
 from .store import (
     ConflictError,
@@ -92,6 +100,8 @@ class Editor(TextArea):
         Binding("ctrl+s", "app.save", "Speichern", priority=True),
         Binding("escape", "app.finish_edit", "Fertig", priority=True),
         Binding("ctrl+t", "toggle_checkbox", "Checkbox"),
+        Binding("ctrl+g", "app.insert_diagram", "Diagramm"),
+        Binding("ctrl+o", "app.view", "Browser"),
     ]
 
     def action_toggle_checkbox(self) -> None:
@@ -206,6 +216,7 @@ class MdToolApp(App[None]):
         Binding("m", "move", "Verschieben"),
         Binding("d", "delete", "Löschen"),
         Binding("g", "git", "Git", show=False),
+        Binding("v", "view", "Browser", show=False),
         Binding("f", "frontmatter", "Frontmatter", show=False),
         Binding("s", "set_field('status')", "Status", show=False),
         Binding("p", "set_field('priority')", "Priorität", show=False),
@@ -339,7 +350,7 @@ class MdToolApp(App[None]):
                 elif len(text) > PREVIEW_LIMIT:
                     text = "*Zu groß für die Vorschau. Mit* `e` *bearbeiten.*"
                 elif is_markdown(path):
-                    text = frontmatter_as_code(text)
+                    text = mark_diagrams(frontmatter_as_code(text))[0]
                 else:
                     text = as_code(text, path.suffix.lstrip("."))
             except StoreError as error:
@@ -578,6 +589,66 @@ class MdToolApp(App[None]):
             self.fail(f"Editor „{editor}“ konnte nicht gestartet werden: {error}")
         self.show_preview(path)
         self.refresh_git()
+
+    # -- Mermaid und Browser ---------------------------------------------------
+
+    @work(exclusive=True, group="view")
+    async def action_view(self) -> None:
+        """Zeigt die Datei samt Diagrammen im Browser, im Editor den aktuellen Stand."""
+        if self.editing is not None:
+            path, text = self.editing, self.editor.text
+        else:
+            path = self.selected_file()
+            if path is None:
+                return
+            try:
+                text = (await asyncio.to_thread(self.store.read, path)).text
+            except StoreError as error:
+                self.fail(error)
+                return
+        if not is_markdown(path):
+            self.info("Die Browser-Ansicht gibt es nur für Markdown-Dateien.")
+            return
+        try:
+            page = await asyncio.to_thread(
+                write_page, text, path, self.store.rel(path)
+            )
+            await asyncio.to_thread(open_in_browser, page)
+        except ViewError as error:
+            self.fail(error)
+            return
+        self.info("Im Browser geöffnet.")
+
+    @work(exclusive=True, group="action")
+    async def action_insert_diagram(self) -> None:
+        if self.editing is None:
+            return
+        row = self.editor.cursor_location[0]
+        if in_code_block([self.editor.document.get_line(i) for i in range(row + 1)]):
+            self.info("Der Cursor steht in einem Codeblock.")
+            return
+        index = await self.push_screen_wait(
+            FolderDialog(
+                "Mermaid-Diagramm einfügen",
+                [f"{name}  ({label})" for name, label, _ in SNIPPETS],
+                placeholder="Diagrammart filtern …",
+            )
+        )
+        if index is None:
+            return
+        block = snippet_block(SNIPPETS[index][2], date.today().isoformat())
+        line = self.editor.document.get_line(row)
+        if line.strip():
+            # Hinter der aktuellen Zeile, mit Leerzeile davor.
+            start = end = (row, len(line))
+            block = "\n\n" + block.rstrip("\n")
+            first = row + 3
+        else:
+            start, end = (row, 0), (row, len(line))  # leere Zeile wird ersetzt
+            first = row + 1
+        self.editor.replace(block, start, end)
+        self.editor.move_cursor((first, len(self.editor.document.get_line(first))))
+        self.editor.focus()
 
     # -- Dateien und Ordner ----------------------------------------------------
 
