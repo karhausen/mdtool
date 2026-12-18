@@ -46,6 +46,16 @@ from .store import (
     TrashError,
     is_markdown,
 )
+from .tables import (
+    OPERATIONS,
+    Edit,
+    apply,
+    find_table,
+    format_at,
+    insert_table,
+    parse_size,
+    step,
+)
 from .templating import TemplateError, frontmatter
 from .typing_aids import (
     as_code,
@@ -102,7 +112,40 @@ class Editor(TextArea):
         Binding("ctrl+t", "toggle_checkbox", "Checkbox"),
         Binding("ctrl+g", "app.insert_diagram", "Diagramm"),
         Binding("ctrl+o", "app.view", "Browser"),
+        Binding("ctrl+l", "app.table_menu", "Tabelle"),
     ]
+
+    @property
+    def lines(self) -> list[str]:
+        return self.text.split("\n")
+
+    def apply_edit(self, edit: Edit) -> None:
+        """Ersetzt Zeilen in einem Schritt (ein Rückgängig) und setzt den Cursor."""
+        last = edit.end - 1
+        if self.lines[edit.start : edit.end] != edit.lines:
+            self.replace(
+                "\n".join(edit.lines),
+                (edit.start, 0),
+                (last, len(self.document.get_line(last))),
+                maintain_selection_offset=False,
+            )
+        self.move_cursor(edit.cursor)
+        if edit.select_to is not None:
+            self.move_cursor((edit.cursor[0], edit.select_to), select=True)
+
+    def _table_key(self, event: events.Key) -> bool:
+        """Tab / Shift+Tab in einer Tabelle: nächste bzw. vorige Zelle."""
+        if event.key not in ("tab", "shift+tab"):
+            return False
+        start, end = self.selection
+        if start[0] != end[0]:
+            return False  # mehrzeilige Markierung: normal einrücken
+        row, column = self.cursor_location
+        edit = step(self.lines, row, column, backwards=event.key == "shift+tab")
+        if edit is None:
+            return False
+        self.apply_edit(edit)
+        return True
 
     def action_toggle_checkbox(self) -> None:
         """Schaltet die Checkbox in der Zeile oder in allen markierten Zeilen um."""
@@ -122,7 +165,7 @@ class Editor(TextArea):
     async def _on_key(self, event: events.Key) -> None:
         # Textual ruft danach von selbst TextArea._on_key auf, außer bei
         # prevent_default().
-        if self.selection.is_empty and self._assist(event):
+        if self._table_key(event) or (self.selection.is_empty and self._assist(event)):
             event.stop()
             event.prevent_default()
 
@@ -505,6 +548,10 @@ class MdToolApp(App[None]):
         if self.editor.text == self.saved_text:
             return True
         if is_markdown(self.editing):
+            row, column = self.editor.cursor_location
+            table = format_at(self.editor.lines, row, column)
+            if table is not None:
+                self.editor.apply_edit(table)
             change = touch_updated(self.editor.text, date.today())
             if change is not None:
                 row, old, new = change
@@ -649,6 +696,50 @@ class MdToolApp(App[None]):
         self.editor.replace(block, start, end)
         self.editor.move_cursor((first, len(self.editor.document.get_line(first))))
         self.editor.focus()
+
+    @work(exclusive=True, group="action")
+    async def action_table_menu(self) -> None:
+        """Tabellen-Menü; außerhalb einer Tabelle direkt eine neue anlegen."""
+        if self.editing is None:
+            return
+        editor = self.editor
+        lines = editor.lines
+        row, column = editor.cursor_location
+        if find_table(lines, row) is not None:
+            index = await self.push_screen_wait(
+                FolderDialog(
+                    "Tabelle",
+                    [label for _, label in OPERATIONS],
+                    placeholder="Aktion filtern …",
+                )
+            )
+            if index is None:
+                return
+            row, column = editor.cursor_location
+            result = apply(editor.lines, row, column, OPERATIONS[index][0])
+            if isinstance(result, str):
+                self.info(result)
+            else:
+                editor.apply_edit(result)
+            editor.focus()
+            return
+        if in_code_block(lines[: row + 1]):
+            self.info("Der Cursor steht in einem Codeblock.")
+            return
+        size = None
+        value = "3x3"
+        while size is None:
+            value = await self.push_screen_wait(
+                NameDialog("Neue Tabelle: Spalten x Zeilen, z. B. 3x4", value)
+            )
+            if value is None:
+                return
+            size = parse_size(value)
+            if size is None:
+                self.info("Bitte z. B. 3x4 eingeben (bis 30 Spalten, 200 Zeilen).")
+        row = editor.cursor_location[0]
+        editor.apply_edit(insert_table(editor.lines, row, *size))
+        editor.focus()
 
     # -- Dateien und Ordner ----------------------------------------------------
 

@@ -44,6 +44,9 @@ HELP = """\
 - `Strg+T`: Checkbox ab-/aufhaken, macht aus der Zeile sonst eine Checkbox
 - `Strg+G`: Mermaid-Diagramm aus einer Vorlage einfügen
 - `Strg+O`: aktuellen Stand im Browser ansehen, auch ungespeichert
+- `Strg+L`: Tabellen-Menü, außerhalb einer Tabelle neue Tabelle (z. B. 3x4)
+- `Tab` / `Shift+Tab` in einer Tabelle: nächste / vorige Zelle, richtet aus;
+  `Tab` in der letzten Zelle legt eine neue Zeile an
 - `F1`: diese Hilfe
 
 ## Suche und Dialoge

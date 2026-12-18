@@ -53,6 +53,7 @@ mdtool ~/notizen/todo.md # Datei direkt anzeigen
   einer Markierung gilt das für alle markierten Zeilen.
 - `Strg+G` fügt ein Mermaid-Diagramm aus einer Vorlage ein, `Strg+O` zeigt
   den aktuellen Stand im Browser, auch ungespeichert (siehe Diagramme).
+- `Strg+L` und `Tab` helfen bei Tabellen (siehe Tabellen).
 - Beim Speichern einer geänderten Datei wird `updated:` im Frontmatter auf das
   heutige Datum gesetzt, falls das Feld vorhanden ist. Das gilt nicht für den
   externen Editor.
@@ -98,6 +99,28 @@ owner:                        Feld vorhanden, aber leer
 Groß-/Kleinschreibung spielt keine Rolle, der Wert muss nur enthalten sein.
 `tag:` steht für `tags:`. Listen in der Form `[a, b]` und mit `- eintrag`
 werden verstanden. Sobald ein Wort kein `feld:wert` ist, wird normal gesucht.
+
+## Tabellen
+
+Im Editor gilt in einer Markdown-Tabelle:
+
+- `Tab` springt zur nächsten Zelle und markiert ihren Inhalt, `Shift+Tab` zur
+  vorigen. Dabei wird die Tabelle ausgerichtet: Spalten gleich breit, auch mit
+  Umlauten und Emojis. `Tab` in der letzten Zelle legt eine neue Zeile an.
+  Außerhalb von Tabellen rückt `Tab` wie bisher ein.
+- `Strg+L` öffnet das Tabellen-Menü (tippen filtert): Tabelle ausrichten,
+  Zeile darüber/darunter einfügen oder löschen, Spalte links/rechts einfügen,
+  löschen oder verschieben, Spalte links, zentriert oder rechts ausrichten
+  bzw. die Ausrichtung entfernen. Jede Aktion lässt sich mit `Strg+Z`
+  zurücknehmen.
+- Steht der Cursor in keiner Tabelle, fragt `Strg+L` nach der Größe, z. B.
+  `3x4` für 3 Spalten und 4 Zeilen, und fügt eine leere Tabelle ein. Die
+  nötigen Leerzeilen davor und danach werden ergänzt.
+- Beim Speichern wird die Tabelle ausgerichtet, in der der Cursor steht.
+  Andere Tabellen der Datei bleiben, wie sie sind.
+
+Als Tabelle gilt, was eine Trennzeile wie `|---|---|` unter der Kopfzeile hat.
+Ein `|` im Zelltext wird als `\|` geschrieben.
 
 ## Diagramme (Mermaid)
 
